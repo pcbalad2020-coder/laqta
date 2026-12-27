@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <title>لقطة | تنزيل الفيديو</title>
 <link rel="preconnect" href="https://www.tikwm.com">
 <link rel="preconnect" href="https://instagram-tiktok-youtube-downloader.p.rapidapi.com">
@@ -37,7 +38,8 @@ label input:checked+span{background:var(--ink);color:var(--bg);border-color:var(
 label input:focus-visible+span{outline:2px solid var(--blue)}
 #msg{min-height:30px;text-align:center}
 #result{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;overflow-wrap:anywhere}
-#thumb{width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#000;margin-bottom:10px}
+#video{display:block;width:100%;max-height:65vh;border-radius:12px;background:#000;margin-bottom:10px}
+.row{display:flex;gap:8px}.row button{flex:1}
 progress{width:100%;height:8px;accent-color:var(--blue)}
 footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}
 .app header,.app footer,.app .intro{display:none}
@@ -56,11 +58,11 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-si
 </form>
 <p id="msg" role="status"></p>
 <div id="result" hidden>
-<img id="thumb" alt="" referrerpolicy="no-referrer" hidden>
+<video id="video" controls playsinline preload="metadata"></video>
 <strong id="title"></strong>
 <progress id="bar" max="100" hidden></progress>
-<button type="button" id="save">حفظ الفيديو</button>
-<a class="btn" id="open" target="_blank" rel="noopener" hidden>احفظ في الجهاز</a>
+<div class="row"><button type="button" id="save">تحميل</button><button type="button" class="ghost" id="preview">معاينة</button></div>
+<button type="button" id="gallery">حفظ في الاستوديو</button>
 </div>
 <footer>نزّل فقط الفيديوهات التي تملكها أو لديك إذن بحفظها. KM2</footer>
 </main>
@@ -71,7 +73,7 @@ const RAPID_HOST='instagram-tiktok-youtube-downloader.p.rapidapi.com';
 const SUPPORTED=/https?:\/\/([\w-]+\.)*(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)\/\S+/i;
 const params=new URLSearchParams(location.search);
 const cache=new Map();
-let wanted=params.get('q')||'720p', current='', last='', blobUrl='';
+let wanted=params.get('q')||'720p', current='', last='', file=null, loading=null;
 
 function platform(url){
   try{
@@ -122,7 +124,7 @@ $('form').onsubmit=async e=>{
   const url=$('url').value.trim(), kind=platform(url);
   if(!kind){$('msg').textContent='الموقع يدعم تيك توك وإنستغرام ويوتيوب فقط.';return;}
   const q=kind==='instagram'?'':(document.querySelector('[name=q]:checked')?.value||wanted);
-  busy(true);$('result').hidden=true;$('msg').textContent='جارٍ تجهيز الفيديو…';
+  busy(true);$('result').hidden=true;video.pause();$('msg').textContent='جارٍ تجهيز الفيديو…';
   try{
     const key=q+url;
     let hit=cache.get(key);
@@ -136,9 +138,9 @@ $('form').onsubmit=async e=>{
     }else{
       current=hit.link;
       $('title').textContent=hit.title||'الفيديو';
-      $('thumb').hidden=!hit.thumb;
-      if(hit.thumb) $('thumb').src=hit.thumb;
-      $('save').hidden=false;$('save').disabled=false;$('open').hidden=true;$('bar').hidden=true;
+      file=null;loading=null;$('bar').hidden=true;
+      $('gallery').textContent='حفظ في الاستوديو';
+      video.poster=hit.thumb||'';video.src=hit.link;
       $('result').hidden=false;$('msg').textContent='الفيديو جاهز.';
     }
   }catch(err){
@@ -146,32 +148,69 @@ $('form').onsubmit=async e=>{
   }
   busy(false);
 };
-$('thumb').onerror=()=>{$('thumb').hidden=true;};
+const video=$('video');
+video.onerror=()=>{if(video.getAttribute('src')) $('msg').textContent='تعذّرت المعاينة هنا، جرّب زر التحميل.';};
+$('preview').onclick=()=>{
+  video.play().catch(()=>{});
+  if(video.requestFullscreen) video.requestFullscreen().catch(()=>{});
+  else video.webkitEnterFullscreen?.();
+};
 
-$('save').onclick=async()=>{
-  const link=current, open=$('open');
-  $('save').disabled=true;$('bar').hidden=false;$('bar').removeAttribute('value');
-  try{
-    const r=await fetch(link);
-    if(!r.ok) throw new Error();
-    const total=+r.headers.get('content-length'), reader=r.body.getReader(), parts=[];
-    let got=0;
-    for(;;){
-      const {done,value}=await reader.read();
-      if(done) break;
-      parts.push(value);got+=value.length;
-      if(total) $('bar').value=got/total*100;
+// يُنزّل الملف مرة واحدة ويستعمله الزران
+function getFile(){
+  if(file) return Promise.resolve(file);
+  if(loading) return loading;
+  const link=current;
+  $('bar').hidden=false;$('bar').removeAttribute('value');
+  return loading=(async()=>{
+    try{
+      const r=await fetch(link);
+      if(!r.ok) throw new Error();
+      const total=+r.headers.get('content-length'), reader=r.body.getReader(), parts=[];
+      let got=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done) break;
+        parts.push(value);got+=value.length;
+        if(total&&link===current) $('bar').value=got/total*100;
+      }
+      const made=new File(parts,'laqta.mp4',{type:'video/mp4'});
+      if(link!==current) return null;
+      return file=made;
+    }finally{
+      if(link===current){$('bar').hidden=true;loading=null;}
     }
-    if(link!==current) return;
-    if(blobUrl) URL.revokeObjectURL(blobUrl);
-    blobUrl=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
-    open.href=blobUrl;open.download='laqta.mp4';open.textContent='احفظ في الجهاز';
-    open.hidden=false;open.click();
-  }catch{
-    if(link!==current) return;
-    open.href=link;open.removeAttribute('download');open.textContent='افتح الفيديو ثم احفظه';open.hidden=false;
+  })();
+}
+function openDirect(){
+  $('msg').textContent='افتح الفيديو ثم اضغط مشاركة واختر «حفظ الفيديو».';
+  location.href=current;
+}
+$('save').onclick=async()=>{
+  try{
+    const f=await getFile();
+    if(!f) return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(f);a.download=f.name;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }catch{openDirect();}
+};
+$('gallery').onclick=async()=>{
+  const ready=!!file;
+  try{
+    const f=await getFile();
+    if(!f) return;
+    if(!navigator.canShare?.({files:[f]})){$('msg').textContent='هذا المتصفح لا يدعم الحفظ المباشر، استخدم زر التحميل.';return;}
+    if(!ready){
+      $('gallery').textContent='اضغط للحفظ في الصور';
+      $('msg').textContent='الملف جاهز، اضغط الزر ثم اختر «حفظ الفيديو».';
+      return;
+    }
+    await navigator.share({files:[f]});
+  }catch(err){
+    if(err.name!=='AbortError') openDirect();
   }
-  $('bar').hidden=true;$('save').hidden=true;
 };
 
 function use(text,start){
