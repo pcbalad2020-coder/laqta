@@ -30,16 +30,20 @@ button:disabled{opacity:.6;cursor:wait}
 h2{font-size:19px;margin:40px 0 8px}
 ol{padding-inline-start:22px}
 footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;font-size:13px;color:var(--mute)}
+.ghost{background:transparent;color:var(--blue);border:1px solid var(--line)}
+.app header,.app h2,.app ol,.app footer{display:none}
+.app h1{font-size:26px}
 </style>
 </head>
 <body>
 <main>
 <header>لقطة</header>
 <h1>الصق الرابط، واحفظ الفيديو</h1>
-<p>تنزيل فيديوهات تيك توك بدون علامة مائية.</p>
+<p>يعمل مع تيك توك وإنستغرام ويوتيوب.</p>
 <form class="frame" id="form">
 <i></i><i></i><i></i><i></i>
-<input id="url" type="url" dir="ltr" placeholder="https://www.tiktok.com/…" aria-label="رابط الفيديو" required>
+<input id="url" type="url" dir="ltr" placeholder="https://" aria-label="رابط الفيديو" required>
+<button type="button" class="ghost" id="paste">لصق الرابط</button>
 <button id="go">جهّز الفيديو</button>
 </form>
 <p id="msg" role="status"></p>
@@ -50,21 +54,50 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;font-si
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const RAPID_KEY='ضع_مفتاحك_هنا';
+const RAPID_HOST='instagram-tiktok-youtube-downloader.p.rapidapi.com';
+
+async function tiktok(url){
+  const j=await (await fetch('https://www.tikwm.com/api/?hd=1&url='+encodeURIComponent(url))).json();
+  const link=j.data&&(j.data.hdplay||j.data.play);
+  if(j.code!==0||!link) throw new Error('تعذّر جلب الفيديو. تأكد أنه عام، ثم أعد المحاولة.');
+  return {link:new URL(link,'https://www.tikwm.com').href,title:j.data.title};
+}
+async function rapid(url,youtube){
+  const headers={'x-rapidapi-key':RAPID_KEY,'x-rapidapi-host':RAPID_HOST};
+  const r=youtube
+    ? await fetch(`https://${RAPID_HOST}/youtube/download`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({url,format:'720p'})})
+    : await fetch(`https://${RAPID_HOST}/fetch?url=`+encodeURIComponent(url),{headers});
+  if(r.status===401||r.status===403) throw new Error('مفتاح RapidAPI غير صحيح أو لم تشترك بالخطة المجانية.');
+  if(r.status===429) throw new Error('انتهت حصة التنزيل المجانية أو الطلبات سريعة جداً.');
+  const j=await r.json();
+  const link=j.download_url||j.items?.find(i=>i.download_url)?.download_url;
+  if(!link) throw new Error('تعذّر جلب الفيديو. تأكد أنه عام وأن الرابط صحيح.');
+  return {link,title:j.title||j.caption};
+}
 $('form').onsubmit=async e=>{
   e.preventDefault();
+  if($('go').disabled) return;
   $('go').disabled=true;$('form').classList.add('busy');$('result').hidden=true;
   $('msg').textContent='جارٍ تجهيز الفيديو، قد يستغرق دقيقة أو أكثر…';
   try{
     const url=$('url').value.trim();
     const host=new URL(url).hostname;
-    if(host!=='tiktok.com'&&!host.endsWith('.tiktok.com')) throw new Error('هذا الإصدار يعمل مع روابط تيك توك فقط.');
-    const r=await fetch('https://www.tikwm.com/api/?hd=1&url='+encodeURIComponent(url));
-    const j=await r.json();
-    const link=j.data&&(j.data.hdplay||j.data.play);
-    if(j.code!==0||!link) throw new Error('تعذّر جلب الفيديو. تأكد أنه عام، أو انتظر ثواني وأعد المحاولة.');
-    const full=new URL(link,'https://www.tikwm.com').href;
-    $('title').textContent=j.data.title||'فيديو تيك توك';
+    const is=d=>host===d||host.endsWith('.'+d);
+    let res;
+    if(is('tiktok.com')) res=await tiktok(url);
+    else if(is('instagram.com')) res=await rapid(url,false);
+    else if(is('youtube.com')||is('youtu.be')) res=await rapid(url,true);
+    else throw new Error('الموقع يدعم تيك توك وإنستغرام ويوتيوب فقط.');
+    const full=res.link;
+    $('title').textContent=res.title||'الفيديو';
     const save=$('save');
+    if(window.LaqtaApp){
+      window.LaqtaApp.postMessage(JSON.stringify({url:full,title:res.title||'video'}));
+      $('msg').textContent='أُرسل الفيديو إلى التطبيق.';
+      $('go').disabled=false;$('form').classList.remove('busy');
+      return;
+    }
     try{
       const blob=await (await fetch(full)).blob();
       if(save.href.startsWith('blob:')) URL.revokeObjectURL(save.href);
@@ -79,6 +112,32 @@ $('form').onsubmit=async e=>{
   }
   $('go').disabled=false;$('form').classList.remove('busy');
 };
+
+const SUPPORTED=/https?:\/\/([\w-]+\.)*(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)\/\S+/i;
+let last='';
+function use(text){
+  const link=(text||'').match(SUPPORTED)?.[0];
+  if(!link||link===last||$('go').disabled) return !!link;
+  last=link;$('url').value=link;$('form').requestSubmit();
+  return true;
+}
+async function fromClipboard(manual){
+  try{
+    const ok=use(await navigator.clipboard.readText());
+    if(manual&&!ok) $('msg').textContent='لا يوجد رابط مدعوم في الحافظة.';
+  }catch{
+    if(manual){$('url').focus();$('msg').textContent='المتصفح منع القراءة، الصق الرابط في المربع يدوياً.';}
+  }
+}
+$('paste').onclick=()=>{last='';fromClipboard(true);};
+document.addEventListener('paste',e=>{
+  if(use(e.clipboardData.getData('text'))) e.preventDefault();
+});
+const params=new URLSearchParams(location.search);
+if(params.get('app')==='1') document.body.classList.add('app');
+if(params.get('url')) use(params.get('url'));
+else fromClipboard(false);
+window.addEventListener('focus',()=>fromClipboard(false));
 </script>
 </body>
 </html>
