@@ -2,123 +2,183 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>لقطة | تنزيل الفيديو</title>
+<link rel="preconnect" href="https://www.tikwm.com">
+<link rel="preconnect" href="https://instagram-tiktok-youtube-downloader.p.rapidapi.com">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#0d1b3d;--mute:#566284;--blue:#1f5bff;--line:#d5ddf0}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#081029;--card:#111c3d;--ink:#eef2ff;--mute:#9fabd0;--blue:#4d7fff;--line:#263663}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#070d24;--card:#111b3b;--ink:#eef2ff;--mute:#9fabd0;--blue:#4d7fff;--line:#263663}}
 *{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.8 Alexandria,Tahoma,sans-serif}
-main{max-width:640px;margin:auto;padding:28px 20px}
-header{font-weight:800;font-size:22px;margin-bottom:48px}
-h1{font-size:clamp(30px,8vw,46px);line-height:1.4;font-weight:800}
-p{color:var(--mute)}
-.frame{position:relative;margin:28px 0;padding:18px}
-.frame i{position:absolute;width:34px;height:34px;border:4px solid var(--blue);transition:.25s}
-.frame i:nth-child(1){top:0;right:0;border-width:4px 4px 0 0}
-.frame i:nth-child(2){top:0;left:0;border-width:4px 0 0 4px}
-.frame i:nth-child(3){bottom:0;right:0;border-width:0 4px 4px 0}
-.frame i:nth-child(4){bottom:0;left:0;border-width:0 0 4px 4px}
-.frame:focus-within i,.busy i{width:48px;height:48px}
-input,button,.save{font:inherit;width:100%;border-radius:12px;padding:14px 16px}
-input{background:var(--card);color:var(--ink);border:1px solid var(--line);text-align:left}
-button,.save{margin-top:10px;background:var(--blue);color:#fff;border:0;font-weight:600;cursor:pointer;display:block;text-align:center;text-decoration:none}
+main{max-width:560px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 18px 32px}
+header{font-weight:800;font-size:22px;margin-bottom:36px}
+h1{font-size:clamp(30px,8.5vw,44px);line-height:1.4;font-weight:800}
+p,footer{color:var(--mute)}
+.frame{position:relative;margin:24px 0 8px;padding:16px}
+.frame i{position:absolute;width:32px;height:32px;border:0 solid var(--blue);transition:.25s}
+.frame i:nth-child(1){top:0;right:0;border-width:4px 4px 0 0;border-top-right-radius:14px}
+.frame i:nth-child(2){top:0;left:0;border-width:4px 0 0 4px;border-top-left-radius:14px}
+.frame i:nth-child(3){bottom:0;right:0;border-width:0 4px 4px 0;border-bottom-right-radius:14px}
+.frame i:nth-child(4){bottom:0;left:0;border-width:0 0 4px 4px;border-bottom-left-radius:14px}
+.frame:focus-within i,.busy i{width:52px;height:52px}
+input,button,.btn{font:inherit;width:100%;border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+input{background:var(--card);color:var(--ink);text-align:left}
+button,.btn{display:block;text-align:center;text-decoration:none;cursor:pointer;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;margin-top:10px}
 button:disabled{opacity:.6;cursor:wait}
-#msg{min-height:30px}
-#result{background:var(--card);border-radius:16px;padding:18px;overflow-wrap:anywhere}
-h2{font-size:19px;margin:40px 0 8px}
-ol{padding-inline-start:22px}
-footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;font-size:13px;color:var(--mute)}
-.ghost{background:transparent;color:var(--blue);border:1px solid var(--line)}
-.app header,.app h2,.app ol,.app footer{display:none}
-.app h1{font-size:26px}
+.ghost{background:transparent;color:var(--blue);border-color:var(--line)}
+fieldset{border:0;padding:0;display:flex;gap:6px;margin-top:10px}
+label{flex:1;cursor:pointer}
+label input{position:absolute;opacity:0}
+label span{display:block;text-align:center;padding:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}
+label input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label input:focus-visible+span{outline:2px solid var(--blue)}
+#msg{min-height:30px;text-align:center}
+#result{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;overflow-wrap:anywhere}
+#thumb{width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#000;margin-bottom:10px}
+progress{width:100%;height:8px;accent-color:var(--blue)}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}
+.app header,.app footer,.app .intro{display:none}
 </style>
 </head>
 <body>
 <main>
 <header>لقطة</header>
-<h1>الصق الرابط، واحفظ الفيديو</h1>
-<p>يعمل مع تيك توك وإنستغرام ويوتيوب.</p>
+<div class="intro"><h1>الصق الرابط، واحفظ الفيديو</h1><p>تيك توك وإنستغرام ويوتيوب.</p></div>
 <form class="frame" id="form">
 <i></i><i></i><i></i><i></i>
 <input id="url" type="url" dir="ltr" placeholder="https://" aria-label="رابط الفيديو" required>
+<fieldset id="quality" aria-label="الجودة" hidden></fieldset>
 <button type="button" class="ghost" id="paste">لصق الرابط</button>
 <button id="go">جهّز الفيديو</button>
 </form>
 <p id="msg" role="status"></p>
-<div id="result" hidden><strong id="title"></strong><a class="save" id="save" download>حفظ الفيديو</a></div>
-<h2>طريقة الاستخدام</h2>
-<ol><li>انسخ رابط الفيديو من التطبيق.</li><li>الصقه في المربع واضغط «جهّز الفيديو».</li><li>اضغط «حفظ الفيديو».</li></ol>
+<div id="result" hidden>
+<img id="thumb" alt="" referrerpolicy="no-referrer" hidden>
+<strong id="title"></strong>
+<progress id="bar" max="100" hidden></progress>
+<button type="button" id="save">حفظ الفيديو</button>
+<a class="btn" id="open" target="_blank" rel="noopener" hidden>احفظ في الجهاز</a>
+</div>
 <footer>نزّل فقط الفيديوهات التي تملكها أو لديك إذن بحفظها. KM2</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const RAPID_KEY='3a77fa06d0msh7ff316946a8d280p188ff7jsnc764fa345462';
 const RAPID_HOST='instagram-tiktok-youtube-downloader.p.rapidapi.com';
+const SUPPORTED=/https?:\/\/([\w-]+\.)*(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)\/\S+/i;
+const params=new URLSearchParams(location.search);
+const cache=new Map();
+let wanted=params.get('q')||'720p', current='', last='', blobUrl='';
 
-async function tiktok(url){
-  const j=await (await fetch('https://www.tikwm.com/api/?hd=1&url='+encodeURIComponent(url))).json();
-  const link=j.data&&(j.data.hdplay||j.data.play);
-  if(j.code!==0||!link) throw new Error('تعذّر جلب الفيديو. تأكد أنه عام، ثم أعد المحاولة.');
-  return {link:new URL(link,'https://www.tikwm.com').href,title:j.data.title};
+function platform(url){
+  try{
+    const h=new URL(url).hostname;
+    const is=d=>h===d||h.endsWith('.'+d);
+    return is('tiktok.com')?'tiktok':is('instagram.com')?'instagram':is('youtube.com')||is('youtu.be')?'youtube':'';
+  }catch{return '';}
 }
-async function rapid(url,youtube){
+const CHOICES={youtube:[['1080p','1080p'],['720p','720p'],['480p','480p'],['360p','360p']],tiktok:[['720p','جودة عالية'],['480p','جودة عادية']]};
+function showQualities(){
+  const list=CHOICES[platform($('url').value.trim())];
+  $('quality').hidden=!list;
+  if(!list) return;
+  const chosen=list.some(c=>c[0]===wanted)?wanted:'720p';
+  $('quality').innerHTML=list.map(([v,t])=>`<label><input type="radio" name="q" value="${v}"${v===chosen?' checked':''}><span>${t}</span></label>`).join('');
+}
+$('url').oninput=showQualities;
+$('quality').onchange=e=>{wanted=e.target.value;};
+
+async function getJson(url,options={}){
+  const r=await fetch(url,{...options,signal:AbortSignal.timeout(60000)});
+  if(r.status===401||r.status===403) throw new Error('مفتاح RapidAPI غير صحيح أو الاشتراك غير مفعّل.');
+  if(r.status===429) throw new Error('انتهت الحصة المجانية أو الطلبات سريعة جداً.');
+  return r.json();
+}
+async function resolve(url,kind,q){
+  const fail=new Error('تعذّر جلب الفيديو. تأكد أنه عام وأن الرابط صحيح.');
+  if(kind==='tiktok'){
+    const d=(await getJson('https://www.tikwm.com/api/?hd=1&url='+encodeURIComponent(url))).data;
+    const link=d&&(q==='480p'?d.play:d.hdplay||d.play);
+    if(!link) throw fail;
+    const abs=u=>u&&new URL(u,'https://www.tikwm.com').href;
+    return {link:abs(link),title:d.title,thumb:abs(d.cover)};
+  }
   const headers={'x-rapidapi-key':RAPID_KEY,'x-rapidapi-host':RAPID_HOST};
-  const r=youtube
-    ? await fetch(`https://${RAPID_HOST}/youtube/download`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({url,format:'720p'})})
-    : await fetch(`https://${RAPID_HOST}/fetch?url=`+encodeURIComponent(url),{headers});
-  if(r.status===401||r.status===403) throw new Error('مفتاح RapidAPI غير صحيح أو لم تشترك بالخطة المجانية.');
-  if(r.status===429) throw new Error('انتهت حصة التنزيل المجانية أو الطلبات سريعة جداً.');
-  const j=await r.json();
+  const j=kind==='youtube'
+    ?await getJson(`https://${RAPID_HOST}/youtube/download`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({url,format:q})})
+    :await getJson(`https://${RAPID_HOST}/fetch?url=`+encodeURIComponent(url),{headers});
   const link=j.download_url||j.items?.find(i=>i.download_url)?.download_url;
-  if(!link) throw new Error('تعذّر جلب الفيديو. تأكد أنه عام وأن الرابط صحيح.');
-  return {link,title:j.title||j.caption};
+  if(!link) throw fail;
+  return {link,title:j.title||j.caption,thumb:j.thumbnail_url};
 }
+function busy(on){$('go').disabled=on;$('form').classList.toggle('busy',on);}
+
 $('form').onsubmit=async e=>{
   e.preventDefault();
   if($('go').disabled) return;
-  $('go').disabled=true;$('form').classList.add('busy');$('result').hidden=true;
-  $('msg').textContent='جارٍ تجهيز الفيديو، قد يستغرق دقيقة أو أكثر…';
+  const url=$('url').value.trim(), kind=platform(url);
+  if(!kind){$('msg').textContent='الموقع يدعم تيك توك وإنستغرام ويوتيوب فقط.';return;}
+  const q=kind==='instagram'?'':(document.querySelector('[name=q]:checked')?.value||wanted);
+  busy(true);$('result').hidden=true;$('msg').textContent='جارٍ تجهيز الفيديو…';
   try{
-    const url=$('url').value.trim();
-    const host=new URL(url).hostname;
-    const is=d=>host===d||host.endsWith('.'+d);
-    let res;
-    if(is('tiktok.com')) res=await tiktok(url);
-    else if(is('instagram.com')) res=await rapid(url,false);
-    else if(is('youtube.com')||is('youtu.be')) res=await rapid(url,true);
-    else throw new Error('الموقع يدعم تيك توك وإنستغرام ويوتيوب فقط.');
-    const full=res.link;
-    $('title').textContent=res.title||'الفيديو';
-    const save=$('save');
+    const key=q+url;
+    let hit=cache.get(key);
+    if(!hit||Date.now()-hit.time>300000){
+      hit={...await resolve(url,kind,q),time:Date.now()};
+      cache.set(key,hit);
+    }
     if(window.LaqtaApp){
-      window.LaqtaApp.postMessage(JSON.stringify({url:full,title:res.title||'video'}));
+      window.LaqtaApp.postMessage(JSON.stringify({url:hit.link,title:hit.title||'video'}));
       $('msg').textContent='أُرسل الفيديو إلى التطبيق.';
-      $('go').disabled=false;$('form').classList.remove('busy');
-      return;
+    }else{
+      current=hit.link;
+      $('title').textContent=hit.title||'الفيديو';
+      $('thumb').hidden=!hit.thumb;
+      if(hit.thumb) $('thumb').src=hit.thumb;
+      $('save').hidden=false;$('save').disabled=false;$('open').hidden=true;$('bar').hidden=true;
+      $('result').hidden=false;$('msg').textContent='الفيديو جاهز.';
     }
-    try{
-      const blob=await (await fetch(full)).blob();
-      if(save.href.startsWith('blob:')) URL.revokeObjectURL(save.href);
-      save.href=URL.createObjectURL(blob);
-      save.download='laqta.mp4';save.removeAttribute('target');save.textContent='حفظ الفيديو';
-    }catch{
-      save.href=full;save.target='_blank';save.rel='noopener';save.textContent='افتح الفيديو ثم احفظه';
-    }
-    $('result').hidden=false;$('msg').textContent='الفيديو جاهز.';
   }catch(err){
-    $('msg').textContent=err instanceof TypeError?'تعذّر الاتصال، تأكد من الرابط والإنترنت.':err.message;
+    $('msg').textContent=err instanceof TypeError||err.name==='TimeoutError'?'تعذّر الاتصال، حاول مرة أخرى.':err.message;
   }
-  $('go').disabled=false;$('form').classList.remove('busy');
+  busy(false);
+};
+$('thumb').onerror=()=>{$('thumb').hidden=true;};
+
+$('save').onclick=async()=>{
+  const link=current, open=$('open');
+  $('save').disabled=true;$('bar').hidden=false;$('bar').removeAttribute('value');
+  try{
+    const r=await fetch(link);
+    if(!r.ok) throw new Error();
+    const total=+r.headers.get('content-length'), reader=r.body.getReader(), parts=[];
+    let got=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done) break;
+      parts.push(value);got+=value.length;
+      if(total) $('bar').value=got/total*100;
+    }
+    if(link!==current) return;
+    if(blobUrl) URL.revokeObjectURL(blobUrl);
+    blobUrl=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+    open.href=blobUrl;open.download='laqta.mp4';open.textContent='احفظ في الجهاز';
+    open.hidden=false;open.click();
+  }catch{
+    if(link!==current) return;
+    open.href=link;open.removeAttribute('download');open.textContent='افتح الفيديو ثم احفظه';open.hidden=false;
+  }
+  $('bar').hidden=true;$('save').hidden=true;
 };
 
-const SUPPORTED=/https?:\/\/([\w-]+\.)*(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)\/\S+/i;
-let last='';
-function use(text){
+function use(text,start){
   const link=(text||'').match(SUPPORTED)?.[0];
   if(!link||link===last||$('go').disabled) return !!link;
-  last=link;$('url').value=link;$('form').requestSubmit();
+  last=link;$('url').value=link;showQualities();
+  if(start) $('form').requestSubmit();
   return true;
 }
 async function fromClipboard(manual){
@@ -126,16 +186,13 @@ async function fromClipboard(manual){
     const ok=use(await navigator.clipboard.readText());
     if(manual&&!ok) $('msg').textContent='لا يوجد رابط مدعوم في الحافظة.';
   }catch{
-    if(manual){$('url').focus();$('msg').textContent='المتصفح منع القراءة، الصق الرابط في المربع يدوياً.';}
+    if(manual){$('url').focus();$('msg').textContent='المتصفح منع القراءة، الصق الرابط في المربع.';}
   }
 }
 $('paste').onclick=()=>{last='';fromClipboard(true);};
-document.addEventListener('paste',e=>{
-  if(use(e.clipboardData.getData('text'))) e.preventDefault();
-});
-const params=new URLSearchParams(location.search);
+document.addEventListener('paste',e=>{if(use(e.clipboardData.getData('text'))) e.preventDefault();});
 if(params.get('app')==='1') document.body.classList.add('app');
-if(params.get('url')) use(params.get('url'));
+if(params.get('url')) use(params.get('url'),true);
 else fromClipboard(false);
 window.addEventListener('focus',()=>fromClipboard(false));
 </script>
